@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JEYUSO Tournament Hub</title>
+<style>
+:root{--blue:#071f49;--blue2:#0d3b78;--gold:#ffd447;--white:#fff;--muted:#b9c9e6}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(145deg,var(--blue),var(--blue2));color:var(--white)}
+header{padding:25px 18px;text-align:center;border-bottom:2px solid rgba(255,212,71,.3)}
+.logo{font-size:36px;font-weight:900;color:var(--gold)}header p{margin:6px;color:var(--muted)}
+nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:14px;background:rgba(0,0,0,.18)}
+button{border:0;border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer;background:var(--gold);color:#07152d}
+button.active{outline:3px solid rgba(255,212,71,.35)}button.red{background:#ff6b6b;color:white}
+main{max-width:1100px;margin:auto;padding:18px}.page{display:none}.page.active{display:block}
+.card{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.hero{text-align:center;padding:35px 15px}.hero h1{font-size:clamp(32px,8vw,60px);color:var(--gold);margin:0}
+input,select{width:100%;padding:12px;border-radius:9px;border:0;margin:6px 0 12px;font-size:16px}label{font-weight:bold}
+table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:11px;text-align:center;border-bottom:1px solid rgba(255,255,255,.14)}th{color:var(--gold)}
+.scroll{overflow-x:auto}.match{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;background:var(--gold);color:#07152d;font-size:12px;font-weight:bold}
+.note{color:var(--muted);font-size:14px}.empty{text-align:center;color:var(--muted);padding:20px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.match{display:block;text-align:center}.match>*{margin:5px}}
+</style>
+</head>
+<body>
+<header><div class="logo">JEYUSO GAME ARENA</div><p>Players • Teams • Scores • Points • Rankings 🏆</p></header>
+<nav>
+<button onclick="show('home')" id="n-home" class="active">Home</button>
+<button onclick="show('players')" id="n-players">Players</button>
+<button onclick="show('teams')" id="n-teams">Teams</button>
+<button onclick="show('standings')" id="n-standings">Standings</button>
+<button onclick="show('matches')" id="n-matches">Matches</button>
+<button onclick="show('admin')" id="n-admin">Admin</button>
+</nav>
+
+<main>
+<section id="home" class="page active">
+<div class="card hero"><h1>JEYUSO TOURNAMENT</h1><p>One place for everyone to check the latest results and rankings.</p><button onclick="show('standings')">View Standings</button></div>
+<div class="grid"><div class="card"><h2>👤 Players</h2><p id="playerCount">0 registered</p></div><div class="card"><h2>⚽ Teams</h2><p id="teamCount">0 registered</p></div><div class="card"><h2>🏆 Matches</h2><p id="matchCount">0 completed</p></div><div class="card"><h2>🥇 Leader</h2><p id="leader">No results yet</p></div></div>
+</section>
+
+<section id="players" class="page"><div class="card"><h2>👤 Players</h2><div id="playersList" class="empty">No players yet.</div></div></section>
+<section id="teams" class="page"><div class="card"><h2>⚽ Teams</h2><div id="teamsList" class="empty">No teams yet.</div></div></section>
+
+<section id="standings" class="page"><div class="card"><h2>🏆 Overall Standings</h2><p class="note">Players and teams can both appear here. Points are calculated from saved results.</p><div class="scroll"><table><thead><tr><th>#</th><th>Name</th><th>Type</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>Pts</th></tr></thead><tbody id="standingsBody"></tbody></table></div></div></section>
+
+<section id="matches" class="page"><div class="card"><h2>📋 Match Results</h2><div id="matchesList" class="empty">No matches recorded.</div></div></section>
+
+<section id="admin" class="page">
+<div class="card"><h2>🔐 Admin / Score Entry</h2><p class="note">This demo stores data in this browser. For a true shared website, the next step is connecting this page to an online database and putting the admin area behind a password.</p></div>
+<div class="card"><h2>Add Player</h2><input id="playerName" placeholder="Player name"><button onclick="addPlayer()">Add Player</button></div>
+<div class="card"><h2>Add Team</h2><input id="teamName" placeholder="Team name"><button onclick="addTeam()">Add Team</button></div>
+<div class="card"><h2>Record Match</h2>
+<div class="grid">
+<div><label>Side A</label><select id="a"></select></div><div><label>Side B</label><select id="b"></select></div>
+<div><label>Score A</label><input id="sa" type="number" min="0" value="0"></div><div><label>Score B</label><input id="sb" type="number" min="0" value="0"></div>
+</div>
+<button onclick="addMatch()">Save Match</button> <button class="red" onclick="clearAll()">Clear All Demo Data</button>
+</div>
+</section>
+</main>
+
+<script>
+const key='jeyusoHubData';
+let data=JSON.parse(localStorage.getItem(key)||'{"players":[],"teams":[],"matches":[]}');
+function save(){localStorage.setItem(key,JSON.stringify(data));render()}
+function show(id){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.getElementById('n-'+id).classList.add('active');render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addPlayer(){let n=document.getElementById('playerName').value.trim();if(!n)return;if(!data.players.includes(n))data.players.push(n);document.getElementById('playerName').value='';save()}
+function addTeam(){let n=document.getElementById('teamName').value.trim();if(!n)return;if(!data.teams.includes(n))data.teams.push(n);document.getElementById('teamName').value='';save()}
+function addMatch(){let a=document.getElementById('a').value,b=document.getElementById('b').value,sa=+document.getElementById('sa').value,sb=+document.getElementById('sb').value;if(!a||!b||a===b){alert('Choose two different sides.');return}data.matches.push({a,b,sa,sb,date:new Date().toLocaleString()});save()}
+function clearAll(){if(confirm('Delete all demo data?')){data={players:[],teams:[],matches:[]};save()}}
+function render(){
+document.getElementById('playerCount').textContent=data.players.length+' registered';
+document.getElementById('teamCount').textContent=data.teams.length+' registered';
+document.getElementById('matchCount').textContent=data.matches.length+' completed';
+document.getElementById('playersList').innerHTML=data.players.length?data.players.map((n,i)=>`<div class="match"><b>${i+1}. ${esc(n)}</b><span class="badge">PLAYER</span></div>`).join(''):'No players yet.';
+document.getElementById('teamsList').innerHTML=data.teams.length?data.teams.map((n,i)=>`<div class="match"><b>${i+1}. ${esc(n)}</b><span class="badge">TEAM</span></div>`).join(''):'No teams yet.';
+let opts=[...data.players.map(n=>[n,'Player']),...data.teams.map(n=>[n,'Team'])];
+document.getElementById('a').innerHTML=opts.map(([n,t])=>`<option value="${esc(n)}">${esc(n)} (${t})</option>`).join('');
+document.getElementById('b').innerHTML=document.getElementById('a').innerHTML;
+let s={};opts.forEach(([n,t])=>s[n]={name:n,type:t,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
+data.matches.forEach(m=>{if(!s[m.a]||!s[m.b])return;let A=s[m.a],B=s[m.b];A.p++;B.p++;A.gf+=m.sa;A.ga+=m.sb;B.gf+=m.sb;B.ga+=m.sa;if(m.sa>m.sb){A.w++;B.l++;A.pts+=3}else if(m.sb>m.sa){B.w++;A.l++;B.pts+=3}else{A.d++;B.d++;A.pts++;B.pts++}});
+let rows=Object.values(s).filter(x=>x.p).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
+document.getElementById('standingsBody').innerHTML=rows.length?rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.name)}</b></td><td>${x.type}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gf}</td><td>${x.ga}</td><td><b>${x.pts}</b></td></tr>`).join(''):`<tr><td colspan="10" class="empty">No results yet.</td></tr>`;
+document.getElementById('leader').textContent=rows.length?rows[0].name+' — '+rows[0].pts+' pts':'No results yet';
+document.getElementById('matchesList').innerHTML=data.matches.length?data.matches.slice().reverse().map(m=>`<div class="match"><span><b>${esc(m.a)}</b> ${m.sa} — ${m.sb} <b>${esc(m.b)}</b></span><small>${esc(m.date)}</small></div>`).join(''):'No matches recorded.';
+}
+render();
+</script>
+</body>
+</html>
